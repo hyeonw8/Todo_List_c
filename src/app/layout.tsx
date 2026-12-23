@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { Gnb } from '@/components/Gnb';
 
 export const metadata: Metadata = {
   title: 'do it;',
@@ -11,8 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ko" className="h-full antialiased">
-      <body className="flex min-h-full">{children}</body>
+    <html lang="ko" className={`h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <Gnb />
+        {children}
+      </body>
     </html>
   );
 }
