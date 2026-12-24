@@ -16,18 +16,35 @@ export const Button = ({
   disabled = false,
 }: ButtonProps) => {
   const baseStyle =
-    'relative h-13 w-[52px] md:w-[164.35px] rounded-3xl flex gap-x-1 justify-center items-center border-2 border-slate-900 font-bold text-16 cursor-pointer hover:brightness-90';
+    'relative h-13 rounded-3xl flex gap-x-1 justify-center items-center border-2 border-slate-900 font-bold text-16 cursor-pointer hover:brightness-90';
 
   const variantStyle = {
-    add_slate: 'bg-slate-200 text-slate-900',
-    add_violet: 'bg-violet-600 text-white',
-    delete: 'bg-rose-500 text-white',
-    done_slate: 'bg-slate-200 text-slate-900',
-    done_lime: 'bg-lime-300 text-slate-900',
+    add_slate: {
+      button: 'bg-slate-200 text-slate-900 w-13 md:w-[164.35px]',
+      label: 'sr-only md:not-sr-only',
+    },
+    add_violet: {
+      button: 'bg-violet-600 text-white w-13 md:w-[164.35px]',
+      label: 'sr-only md:not-sr-only',
+    },
+    delete: {
+      button: 'bg-rose-500 text-white w-[164.35px]',
+      label: '',
+    },
+    done_slate: {
+      button: 'bg-slate-200 text-slate-900 w-[164.35px]',
+      label: '',
+    },
+    done_lime: {
+      button: 'bg-lime-300 text-slate-900 w-[164.35px]',
+      label: '',
+    },
   };
 
+  const { button: buttonStyle, label: labelStyle } = variantStyle[variant];
+
   return (
-    <div className="relative flex shrink-0">
+    <div className="relative inline-flex shrink-0">
       <div
         aria-hidden="true"
         className="absolute inset-0 translate-x-1 translate-y-1 rounded-3xl bg-slate-900"
@@ -35,12 +52,12 @@ export const Button = ({
 
       <button
         type={type}
-        className={`${baseStyle} ${variantStyle[variant]}`}
+        className={`${baseStyle} ${buttonStyle}`}
         onClick={onClick}
         disabled={disabled}
       >
         {icon}
-        <span className="sr-only md:not-sr-only">{children}</span>
+        <span className={labelStyle}>{children}</span>
       </button>
     </div>
   );
