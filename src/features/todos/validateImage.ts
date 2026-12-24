@@ -1,6 +1,7 @@
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
-const ENGLISH_NAME = /^[A-Za-z_.-]+$/;
+const ENGLISH_NAME = /^[A-Za-z_.-]+$/; // 영문, ., _, -만 가능
 
+// 이미지 파일 형식, 용량, 파일명 검증
 export const validateImage = (file: File): string | null => {
   if (!file.type.startsWith('image/')) {
     return '이미지 파일만 첨부할 수 있어요.';

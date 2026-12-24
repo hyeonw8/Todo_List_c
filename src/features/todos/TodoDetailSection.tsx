@@ -1,3 +1,5 @@
+// 할 일 제목, 메모, 이미지, 완료 상태 수정 및 삭제 기능 담당
+
 'use client';
 
 import { useState } from 'react';
@@ -26,6 +28,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   });
   const [isUploading, setIsUploading] = useState(false);
 
+  // 제목, 메모, 이미지 변경 여부 확인 (완료 상태는 즉시 저장하므로 제외)
   const hasChanges =
     contents.name !== todo.name ||
     contents.memo !== (todo.memo ?? '') ||
@@ -43,7 +46,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
       await deleteTodo(itemId);
 
       alert('Todo가 삭제되었어요.');
-      router.replace('/');
+      router.replace('/'); // 삭제된 상세 페이지로 다시 돌아가지 않도록 현재 경로 대체
     } catch (error) {
       console.error(error);
       alert('Todo 삭제에 실패했어요.');
@@ -97,6 +100,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     if (isUploading) return;
 
     if (!hasChanges) {
+      // 변경 없으면 저장 없이 목록으로 이동
       router.push('/');
       return;
     }

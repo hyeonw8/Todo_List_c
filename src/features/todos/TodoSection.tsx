@@ -1,3 +1,5 @@
+// 할 일 추가 및 진행/완료 상태 관리
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +7,7 @@ import Image from 'next/image';
 
 import { TodoInput } from '@/components/TodoInput';
 import { Button } from '@/components/buttons/Button';
-import { Todos, UpdateTodoParams } from '@/types/todos';
+import { Todos } from '@/types/todos';
 import { TodoList } from './TodoList';
 import { addTodo, editTodo } from '@/lib/api/api';
 
@@ -16,7 +18,7 @@ type TodoSectionProps = {
 export const TodoSection = ({ initialData }: TodoSectionProps) => {
   const [text, setText] = useState('');
   const [todos, setTodos] = useState(initialData);
-  
+
   const todoItems = todos.filter((item) => !item.isCompleted);
   const doneItems = todos.filter((item) => item.isCompleted);
 
@@ -51,6 +53,8 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     if (!target) return;
 
     const next = !target.isCompleted;
+
+    // 서버 응답을 기다리지 않고 UI 상태를 먼저 변경
     const updateCompleted = (isCompleted: boolean) =>
       setTodos((prev) =>
         prev.map((todo) => (todo.id === id ? { ...todo, isCompleted } : todo)),
@@ -64,12 +68,13 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       console.error(error);
 
       alert('Todo의 상태를 변경하는데 실패했어요.');
+      // 서버 요청 실패 시 기존 상태로 복구
       updateCompleted(!next);
     }
   };
 
   return (
-    <div className="w-full px-6 py-6">
+    <div className="w-full py-6">
       <form onSubmit={handleSubmit} className="flex w-full gap-x-4">
         <TodoInput value={text} onChange={handleChange} />
         <Button
