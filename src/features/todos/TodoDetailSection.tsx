@@ -62,6 +62,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     } catch (error) {
       console.error(error);
 
+      alert('Todo를 추가하는데 실패했어요.');
       updateField('isCompleted', !next);
     }
   };

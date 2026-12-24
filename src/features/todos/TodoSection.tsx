@@ -87,7 +87,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
                   ? '/icons/plus-slate.svg'
                   : '/icons/plus-white.svg'
               }
-              alt="추가 아이콘"
+              alt=""
               width={16}
               height={16}
             />
