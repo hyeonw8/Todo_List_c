@@ -17,7 +17,7 @@
   --lime-300: #bef264;
   --amber-800: #92400e;
 
-  --gray-50: #F9FAFB;
+  --gray-50: #f9fafb;
 }
 
 @theme inline {
@@ -45,7 +45,7 @@
 }
 
 body {
-  background: var(--background);
+  background: var(--gray-50);
   color: var(--foreground);
   font-family: 'NanumSquare', sans-serif;
 }
