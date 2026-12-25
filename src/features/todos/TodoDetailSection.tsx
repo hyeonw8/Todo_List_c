@@ -12,6 +12,7 @@ import { TodoContents, TodoItem } from '@/types/todos';
 import { deleteTodo, editTodo, uploadImage } from '@/lib/api/api';
 import { validateImage } from './validateImage';
 import { TodoImageSection } from './TodoImageSection';
+import { TodoMemoSection } from './TodoMemoSection';
 
 type TodoDetailSectionProps = {
   todo: TodoItem;
@@ -62,7 +63,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     } catch (error) {
       console.error(error);
 
-      alert('Todo를 추가하는데 실패했어요.');
+      alert('Todo 상태 변경에 실패했어요');
       updateField('isCompleted', !next);
     }
   };
@@ -136,21 +137,12 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           onImageChange={handleAddImage}
           disabled={isUploading}
         />
-        <div className="relative h-77.75 overflow-hidden rounded-3xl">
-          <Image src="/images/memo.png" alt="" fill className="object-cover" />
-          <div className="relative flex h-full flex-col gap-y-4 py-4 pr-[10px] pl-4 text-16">
-            <h2 className="text-center font-extrabold text-amber-800">Memo</h2>
-            <textarea
-              name="memo"
-              value={contents.memo}
-              onChange={(e) => updateField('memo', e.target.value)}
-              aria-label="메모 내용"
-              className="w-full flex-1 resize-none scrollbar-thin scrollbar-thumb-amber-200 pr-1 text-center outline-none"
-            ></textarea>
-          </div>
-        </div>
+        <TodoMemoSection
+          memo={contents.memo}
+          onMemoChange={(memo) => updateField('memo', memo)}
+        />
       </div>
-      <div className="mb-[139px] flex justify-center gap-x-4 lg:justify-end">
+      <div className="mb-[139px] flex flex-wrap justify-center gap-x-[11px] gap-y-3 md:gap-x-5 lg:justify-end">
         <Button
           type="button"
           variant={hasChanges ? 'done_lime' : 'done_slate'}
