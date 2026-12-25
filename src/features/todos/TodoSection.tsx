@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 
 import { TodoInput } from '@/components/TodoInput';
@@ -18,6 +18,8 @@ type TodoSectionProps = {
 export const TodoSection = ({ initialData }: TodoSectionProps) => {
   const [text, setText] = useState('');
   const [todos, setTodos] = useState(initialData);
+
+  const isSubmitting = useRef(false);
 
   const todoItems = todos.filter((item) => !item.isCompleted);
   const doneItems = todos.filter((item) => item.isCompleted);
@@ -36,6 +38,10 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       return;
     }
 
+    if (isSubmitting.current) return;
+
+    isSubmitting.current = true;
+
     try {
       const newTodo = await addTodo(nextTodo);
 
@@ -43,8 +49,9 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       setText('');
     } catch (error) {
       console.error(error);
-
       alert('Todo를 추가하는데 실패했어요.');
+    } finally {
+      isSubmitting.current = false;
     }
   };
 
@@ -84,7 +91,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
             <Image
               src={
                 todos.length > 0
-                  ? '/icons/plus-slate.svg'
+                  ? '/icons/plus-black.svg'
                   : '/icons/plus-white.svg'
               }
               alt=""
@@ -117,7 +124,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
           className="flex w-full min-w-0 flex-col gap-y-4"
         >
           <h2 id="done-heading">
-            <Image src="/images/done.svg" alt="DONE" width={101} height={36} />
+            <Image src="/images/done.svg" alt="DONE" width={97} height={36} />
           </h2>
           <TodoList
             items={doneItems}
