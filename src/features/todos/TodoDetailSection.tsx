@@ -46,11 +46,11 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     try {
       await deleteTodo(itemId);
 
-      alert('Todo가 삭제되었어요.');
+      alert('할 일이 삭제되었어요.');
       router.replace('/'); // 삭제된 상세 페이지로 다시 돌아가지 않도록 현재 경로 대체
     } catch (error) {
       console.error(error);
-      alert('Todo 삭제에 실패했어요.');
+      alert('할 일을 삭제하지 못했어요.');
     }
   };
 
@@ -63,7 +63,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     } catch (error) {
       console.error(error);
 
-      alert('Todo 상태 변경에 실패했어요');
+      alert('할 일 상태를 변경하지 못했어요.');
       updateField('isCompleted', !next);
     }
   };
@@ -91,7 +91,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
       console.error(error);
 
       updateField('imageUrl', previousUrl);
-      alert('이미지 업로드에 실패했어요.');
+      alert('이미지를 업로드하지 못했어요.');
     } finally {
       URL.revokeObjectURL(previewUrl);
       setIsUploading(false);
@@ -108,18 +108,18 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     }
 
     if (!contents.name.trim()) {
-      alert('할 일명은 필수입니다!');
+      alert('할 일을 입력해주세요.');
       return;
     }
 
     try {
       await editTodo(todo.id, contents);
 
-      alert('Todo가 수정되었어요.');
+      alert('할 일이 수정되었어요.');
       router.push('/');
     } catch (error) {
       console.error(error);
-      alert('Todo 수정에 실패했어요.');
+      alert('할 일을 수정하지 못했어요.');
     }
   };
 

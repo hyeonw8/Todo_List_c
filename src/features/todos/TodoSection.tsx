@@ -34,7 +34,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     const nextTodo = text.trim();
 
     if (!nextTodo) {
-      alert('할 일을 입력해주세요!');
+      alert('할 일을 입력해주세요.');
       return;
     }
 
@@ -49,7 +49,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       setText('');
     } catch (error) {
       console.error(error);
-      alert('Todo를 추가하는데 실패했어요.');
+      alert('할 일을 추가하지 못했어요.');
     } finally {
       isSubmitting.current = false;
     }
@@ -74,7 +74,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     } catch (error) {
       console.error(error);
 
-      alert('Todo의 상태를 변경하는데 실패했어요.');
+      alert('할 일 상태를 변경하지 못했어요.');
       // 서버 요청 실패 시 기존 상태로 복구
       updateCompleted(!next);
     }
