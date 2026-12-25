@@ -1,10 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { Container } from './Container';
 
 export const Gnb = () => {
   return (
     <header className="h-15 w-full border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-full max-w-312 items-center px-4 md:px-6 lg:px-4">
+      <Container className="flex h-full items-center">
         <Link href="/" aria-label="홈으로 이동">
           <Image
             src="/images/logo_small.svg"
@@ -24,7 +25,7 @@ export const Gnb = () => {
             loading="eager"
           />
         </Link>
-      </div>
+      </Container>
     </header>
   );
 };
