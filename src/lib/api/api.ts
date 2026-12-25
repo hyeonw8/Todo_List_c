@@ -27,12 +27,19 @@ export const addTodo = async (name: string) => {
   return response.json();
 };
 
-export const getDetailTodo = async (itemId: number): Promise<TodoItem> => {
+export const getDetailTodo = async (itemId: number): Promise<TodoItem | null> => {
   const response = await fetch(`${ITEMS_URL}/${itemId}`);
 
-  if (!response.ok) {
-    throw new Error('해당 Todo의 데이터를 불러오지 못했어요.');
+  // 존재하지 않는 Todo
+  if (response.status === 404) {
+    return null;
   }
+
+  // 그 외 서버 오류
+  if (!response.ok) {
+    throw new Error('Todo 데이터를 불러오지 못했어요.');
+  }
+
   return response.json();
 };
 

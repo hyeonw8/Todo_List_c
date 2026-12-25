@@ -1,5 +1,6 @@
 import { TodoDetailSection } from '@/features/todos/TodoDetailSection';
 import { getDetailTodo } from '@/lib/api/api';
+import { notFound } from 'next/navigation';
 
 type DetailProps = {
   params: Promise<{
@@ -11,9 +12,13 @@ export default async function Detail({ params }: DetailProps) {
   const { id } = await params;
   const todo = await getDetailTodo(Number(id));
 
+  if (!todo) {
+    notFound();
+  }
+
   return (
-    <main className="flex min-h-[calc(100vh-60px)] justify-center">
-      <div className="mx-auto w-full max-w-300 bg-white pt-6 px-4 md:px-6 lg:px-25.5">
+    <main className="flex min-h-[calc(100vh-60px)] justify-center lg:px-6">
+      <div className="mx-auto w-full max-w-300 bg-white px-4 pt-6 md:px-6 lg:px-25.5">
         <TodoDetailSection todo={todo} />
       </div>
     </main>
