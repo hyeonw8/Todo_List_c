@@ -4,13 +4,13 @@ import { notFound } from 'next/navigation';
 
 type DetailProps = {
   params: Promise<{
-    id: string;
+    itemId: string;
   }>;
 };
 
 export default async function Detail({ params }: DetailProps) {
-  const { id } = await params;
-  const todo = await getDetailTodo(Number(id));
+  const { itemId } = await params;
+  const todo = await getDetailTodo(Number(itemId));
 
   if (!todo) {
     notFound();
