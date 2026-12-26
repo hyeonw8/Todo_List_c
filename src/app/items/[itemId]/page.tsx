@@ -1,3 +1,6 @@
+// 상세 데이터는 페이지 진입 시 서버에서 조회하고,
+// 수정 및 삭제 후에는 페이지를 이동하므로 기존 방식을 유지
+
 import { TodoDetailSection } from '@/features/todos/TodoDetailSection';
 import { getDetailTodo } from '@/lib/api/api';
 import { notFound } from 'next/navigation';
