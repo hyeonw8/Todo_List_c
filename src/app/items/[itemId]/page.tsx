@@ -10,7 +10,14 @@ type DetailProps = {
 
 export default async function Detail({ params }: DetailProps) {
   const { itemId } = await params;
-  const todo = await getDetailTodo(Number(itemId));
+  const id = Number(itemId);
+
+  // 숫자가 아닌 주소는 API를 호출하지 않고 404
+  if (!Number.isInteger(id)) {
+    notFound();
+  }
+
+  const todo = await getDetailTodo(id);
 
   if (!todo) {
     notFound();
