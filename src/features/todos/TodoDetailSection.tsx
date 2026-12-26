@@ -2,17 +2,17 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { CheckListItemDetail } from '@/components/CheckListItemDetail';
 import { Button } from '@/components/buttons/Button';
 import { TodoContents, TodoItem } from '@/types/todos';
-import { deleteTodo, editTodo, uploadImage } from '@/lib/api/api';
 import { validateImage } from './validateImage';
 import { TodoImageSection } from './TodoImageSection';
 import { TodoMemoSection } from './TodoMemoSection';
+import { useTodoDetailMutations } from './hooks/useTodoDetailMutations';
 
 type TodoDetailSectionProps = {
   todo: TodoItem;
@@ -27,10 +27,8 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     imageUrl: todo.imageUrl ?? '',
     isCompleted: todo.isCompleted,
   });
-  const [isUploading, setIsUploading] = useState(false);
 
-  const isSubmitting = useRef(false); // 수정·삭제 중복 요청 방지
-  const isToggling = useRef(false); // 체크 연타 방지
+  const [isLeaving, startTransition] = useTransition(); // 페이지 이동 중인지
 
   // 제목, 메모, 이미지 변경 여부 확인 (완료 상태는 즉시 저장하므로 제외)
   const hasChanges =
@@ -43,45 +41,49 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     value: TodoContents[K],
   ) => setContents((prev) => ({ ...prev, [key]: value }));
 
-  const handleDelete = async (itemId: number) => {
-    if (isSubmitting.current) return;
+  const {
+    deleteItem,
+    updateItem,
+    toggleItem,
+    uploadImageItem,
+    isUploading,
+    isSaving,
+  } = useTodoDetailMutations({
+    todoId: todo.id,
+    imageUrl: contents.imageUrl,
+    updateCompleted: (isCompleted) => updateField('isCompleted', isCompleted),
+    updateImageUrl: (url) => updateField('imageUrl', url),
+  });
 
+  const handleDelete = () => {
     if (!confirm('정말 삭제하시겠어요?')) return;
 
-    isSubmitting.current = true;
-
-    try {
-      await deleteTodo(itemId);
-
-      alert('할 일이 삭제되었어요.');
-      router.replace('/'); // 삭제된 상세 페이지로 다시 돌아가지 않도록 현재 경로 대체
-    } catch (error) {
-      console.error(error);
-      alert('할 일을 삭제하지 못했어요.');
-      isSubmitting.current = false; // 실패했을 때만 다시 허용
-    }
+    deleteItem(todo.id);
   };
 
-  const handleToggle = async () => {
-    if (isToggling.current) return;
-    isToggling.current = true;
+  const handleUpdated = () => {
+    if (isUploading) return;
 
-    const next = !contents.isCompleted;
-    updateField('isCompleted', next);
-
-    try {
-      await editTodo(todo.id, { isCompleted: next });
-    } catch (error) {
-      console.error(error);
-
-      alert('할 일 상태를 변경하지 못했어요.');
-      updateField('isCompleted', !next);
-    } finally {
-      isToggling.current = false; // 페이지에 남으니 항상 풀기
+    if (!hasChanges) {
+      startTransition(() => router.push('/')); // 변경 없으면 저장 없이 목록으로 이동
+      return;
     }
+
+    const name = contents.name.trim();
+
+    if (!name) {
+      alert('할 일을 입력해주세요.');
+      return;
+    }
+
+    updateItem({ ...contents, name });
   };
 
-  const handleAddImage = async (file: File) => {
+  const handleToggle = () => {
+    toggleItem(!contents.isCompleted);
+  };
+
+  const handleAddImage = (file: File) => {
     const errorMessage = validateImage(file);
 
     if (errorMessage) {
@@ -89,54 +91,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
       return;
     }
 
-    const previousUrl = contents.imageUrl;
-    const previewUrl = URL.createObjectURL(file);
-
-    // 낙관적 업데이트를 위한 처리
-    updateField('imageUrl', previewUrl);
-    setIsUploading(true);
-
-    try {
-      const { url } = await uploadImage(file);
-
-      updateField('imageUrl', url);
-    } catch (error) {
-      console.error(error);
-
-      updateField('imageUrl', previousUrl);
-      alert('이미지를 업로드하지 못했어요.');
-    } finally {
-      URL.revokeObjectURL(previewUrl);
-      setIsUploading(false);
-    }
-  };
-
-  const handleUpdated = async () => {
-    if (isUploading || isSubmitting.current) return;
-
-    if (!hasChanges) {
-      // 변경 없으면 저장 없이 목록으로 이동
-      router.push('/');
-      return;
-    }
-
-    if (!contents.name.trim()) {
-      alert('할 일을 입력해주세요.');
-      return;
-    }
-
-    isSubmitting.current = true;
-
-    try {
-      await editTodo(todo.id, { ...contents, name: contents.name.trim() });
-
-      alert('할 일이 수정되었어요.');
-      router.push('/');
-    } catch (error) {
-      console.error(error);
-      alert('할 일을 수정하지 못했어요.');
-      isSubmitting.current = false;
-    }
+    uploadImageItem(file);
   };
 
   return (
@@ -164,7 +119,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           variant={hasChanges ? 'done_lime' : 'done_slate'}
           icon={<Image src="/icons/check.svg" alt="" width={16} height={16} />}
           onClick={handleUpdated}
-          disabled={isUploading}
+          disabled={isUploading || isSaving || isLeaving}
         >
           수정 완료
         </Button>
@@ -172,7 +127,8 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           type="button"
           variant="delete"
           icon={<Image src="/icons/x.svg" alt="" width={16} height={16} />}
-          onClick={() => handleDelete(todo.id)}
+          onClick={handleDelete}
+          disabled={isSaving || isLeaving}
         >
           삭제하기
         </Button>

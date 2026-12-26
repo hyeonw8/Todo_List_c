@@ -6,11 +6,30 @@ type TodoListProps = {
   items: TodoItem[];
   onToggle: (id: number) => void;
   emptyType: 'todo' | 'done';
+  isLoading?: boolean;
+  isError?: boolean;
 };
 
-export const TodoList = ({ items, onToggle, emptyType }: TodoListProps) => {
-  if (items.length === 0)
-    return <EmptyTodoList type={emptyType} />;
+export const TodoList = ({
+  items,
+  onToggle,
+  emptyType,
+  isLoading,
+  isError,
+}: TodoListProps) => {
+  if (isLoading) {
+    return <p className="text-center text-slate-500">불러오는 중...</p>;
+  }
+
+  if (isError) {
+    return (
+      <p role="alert" className="text-center text-slate-500">
+        목록을 불러오지 못했어요.
+      </p>
+    );
+  }
+
+  if (items.length === 0) return <EmptyTodoList type={emptyType} />;
 
   return (
     <ul className="flex flex-col gap-y-4">
