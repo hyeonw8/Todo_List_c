@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -29,6 +29,9 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   });
   const [isUploading, setIsUploading] = useState(false);
 
+  const isSubmitting = useRef(false); // 수정·삭제 중복 요청 방지
+  const isToggling = useRef(false); // 체크 연타 방지
+
   // 제목, 메모, 이미지 변경 여부 확인 (완료 상태는 즉시 저장하므로 제외)
   const hasChanges =
     contents.name !== todo.name ||
@@ -41,7 +44,11 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   ) => setContents((prev) => ({ ...prev, [key]: value }));
 
   const handleDelete = async (itemId: number) => {
+    if (isSubmitting.current) return;
+
     if (!confirm('정말 삭제하시겠어요?')) return;
+
+    isSubmitting.current = true;
 
     try {
       await deleteTodo(itemId);
@@ -51,10 +58,14 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     } catch (error) {
       console.error(error);
       alert('할 일을 삭제하지 못했어요.');
+      isSubmitting.current = false; // 실패했을 때만 다시 허용
     }
   };
 
   const handleToggle = async () => {
+    if (isToggling.current) return;
+    isToggling.current = true;
+
     const next = !contents.isCompleted;
     updateField('isCompleted', next);
 
@@ -65,6 +76,8 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
 
       alert('할 일 상태를 변경하지 못했어요.');
       updateField('isCompleted', !next);
+    } finally {
+      isToggling.current = false; // 페이지에 남으니 항상 풀기
     }
   };
 
@@ -99,7 +112,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   };
 
   const handleUpdated = async () => {
-    if (isUploading) return;
+    if (isUploading || isSubmitting.current) return;
 
     if (!hasChanges) {
       // 변경 없으면 저장 없이 목록으로 이동
@@ -112,14 +125,17 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
       return;
     }
 
+    isSubmitting.current = true;
+
     try {
-      await editTodo(todo.id, contents);
+      await editTodo(todo.id, { ...contents, name: contents.name.trim() });
 
       alert('할 일이 수정되었어요.');
       router.push('/');
     } catch (error) {
       console.error(error);
       alert('할 일을 수정하지 못했어요.');
+      isSubmitting.current = false;
     }
   };
 

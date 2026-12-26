@@ -20,6 +20,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
   const [todos, setTodos] = useState(initialData);
 
   const isSubmitting = useRef(false);
+  const pendingIds = useRef(new Set<number>());
 
   const todoItems = todos.filter((item) => !item.isCompleted);
   const doneItems = todos.filter((item) => item.isCompleted);
@@ -56,8 +57,12 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
   };
 
   const handleToggleTodo = async (id: number) => {
+    if (pendingIds.current.has(id)) return;
+
     const target = todos.find((todo) => todo.id === id);
     if (!target) return;
+
+    pendingIds.current.add(id);
 
     const next = !target.isCompleted;
 
@@ -77,6 +82,8 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       alert('할 일 상태를 변경하지 못했어요.');
       // 서버 요청 실패 시 기존 상태로 복구
       updateCompleted(!next);
+    } finally {
+      pendingIds.current.delete(id);
     }
   };
 
