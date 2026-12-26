@@ -7,17 +7,26 @@ import Image from 'next/image';
 
 import { TodoInput } from '@/components/TodoInput';
 import { Button } from '@/components/buttons/Button';
-import { Todos } from '@/types/todos';
 import { TodoList } from './TodoList';
-import { addTodo, editTodo } from '@/lib/api/api';
+import { addTodo, editTodo, getTodos } from '@/lib/api/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { todoKeys } from '@/queryKeys';
+import { Todos } from '@/types/todos';
 
-type TodoSectionProps = {
-  initialData: Todos;
-};
+export const TodoSection = () => {
+  const queryClient = useQueryClient();
 
-export const TodoSection = ({ initialData }: TodoSectionProps) => {
   const [text, setText] = useState('');
-  const [todos, setTodos] = useState(initialData);
+
+  const {
+    data: todos = [],
+    isPending,
+    isLoadingError,
+    isRefetchError,
+  } = useQuery({
+    queryKey: todoKeys.list(),
+    queryFn: getTodos,
+  });
 
   const isSubmitting = useRef(false);
   const pendingIds = useRef(new Set<number>());
@@ -29,7 +38,29 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     setText(e.target.value);
   };
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  // 낙관적 업데이트 및 실패 시 복구에 사용
+  const updateCompleted = (id: number, isCompleted: boolean) =>
+    queryClient.setQueryData<Todos>(todoKeys.list(), (prev) =>
+      prev?.map((todo) => (todo.id === id ? { ...todo, isCompleted } : todo)),
+    );
+
+  const addMutation = useMutation({
+    mutationFn: addTodo,
+    onSuccess: () => {
+      setText('');
+
+      return queryClient.invalidateQueries({ queryKey: todoKeys.list() });
+    },
+    onError: (error) => {
+      console.error(error);
+      alert('할 일을 추가하지 못했어요.');
+    },
+    onSettled: () => {
+      isSubmitting.current = false;
+    },
+  });
+
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const nextTodo = text.trim();
@@ -43,48 +74,43 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
 
     isSubmitting.current = true;
 
-    try {
-      const newTodo = await addTodo(nextTodo);
-
-      setTodos((prev) => [newTodo, ...prev]);
-      setText('');
-    } catch (error) {
-      console.error(error);
-      alert('할 일을 추가하지 못했어요.');
-    } finally {
-      isSubmitting.current = false;
-    }
+    addMutation.mutate(nextTodo);
   };
 
-  const handleToggleTodo = async (id: number) => {
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, isCompleted }: { id: number; isCompleted: boolean }) =>
+      editTodo(id, { isCompleted }),
+    onMutate: async ({ id, isCompleted }) => {
+      await queryClient.cancelQueries({ queryKey: todoKeys.list() });
+
+      const previousTodos = queryClient.getQueryData<Todos>(todoKeys.list());
+
+      updateCompleted(id, isCompleted); // 응답 전에 화면 먼저 변경
+
+      return { previousTodos };
+    },
+    onError: (error, _variables, context) => {
+      console.error(error);
+      if (context?.previousTodos) {
+        queryClient.setQueryData(todoKeys.list(), context.previousTodos);
+      }
+      alert('할 일 상태를 변경하지 못했어요.');
+    },
+    onSettled: (_data, _error, { id }) => {
+      pendingIds.current.delete(id);
+
+      return queryClient.invalidateQueries({ queryKey: todoKeys.list() });
+    },
+  });
+
+  const handleToggleTodo = (id: number) => {
     if (pendingIds.current.has(id)) return;
 
     const target = todos.find((todo) => todo.id === id);
     if (!target) return;
 
     pendingIds.current.add(id);
-
-    const next = !target.isCompleted;
-
-    // 서버 응답을 기다리지 않고 UI 상태를 먼저 변경
-    const updateCompleted = (isCompleted: boolean) =>
-      setTodos((prev) =>
-        prev.map((todo) => (todo.id === id ? { ...todo, isCompleted } : todo)),
-      );
-
-    updateCompleted(next);
-
-    try {
-      await editTodo(id, { isCompleted: next });
-    } catch (error) {
-      console.error(error);
-
-      alert('할 일 상태를 변경하지 못했어요.');
-      // 서버 요청 실패 시 기존 상태로 복구
-      updateCompleted(!next);
-    } finally {
-      pendingIds.current.delete(id);
-    }
+    toggleMutation.mutate({ id, isCompleted: !target.isCompleted });
   };
 
   return (
@@ -111,6 +137,12 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
         </Button>
       </form>
 
+      {isRefetchError && (
+        <p role="alert" className="mt-4 text-center text-slate-500">
+          최신 목록을 불러오지 못했어요.
+        </p>
+      )}
+
       <div className="mt-[39.02px] flex w-full flex-col gap-y-12 lg:flex-row lg:gap-x-6">
         <section
           aria-labelledby="todo-heading"
@@ -123,6 +155,8 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
             items={todoItems}
             onToggle={handleToggleTodo}
             emptyType="todo"
+            isLoading={isPending}
+            isError={isLoadingError}
           />
         </section>
 
@@ -137,6 +171,8 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
             items={doneItems}
             onToggle={handleToggleTodo}
             emptyType="done"
+            isLoading={isPending}
+            isError={isLoadingError}
           />
         </section>
       </div>
