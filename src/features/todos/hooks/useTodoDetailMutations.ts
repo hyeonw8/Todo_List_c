@@ -131,11 +131,19 @@ export const useTodoDetailMutations = ({
     },
   });
 
+  // 수정·삭제 요청 중이거나, 성공해서 페이지 이동 중인 상태
+  const isSaving =
+    updateMutation.isPending ||
+    updateMutation.isSuccess ||
+    deleteMutation.isPending ||
+    deleteMutation.isSuccess;
+
   return {
     deleteItem,
     updateItem,
     toggleItem,
     uploadImageItem: uploadMutation.mutate,
     isUploading: uploadMutation.isPending,
+    isSaving,
   };
 };

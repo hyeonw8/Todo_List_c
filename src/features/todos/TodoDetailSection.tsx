@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -28,6 +28,8 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     isCompleted: todo.isCompleted,
   });
 
+  const [isLeaving, startTransition] = useTransition(); // 페이지 이동 중인지
+
   // 제목, 메모, 이미지 변경 여부 확인 (완료 상태는 즉시 저장하므로 제외)
   const hasChanges =
     contents.name !== todo.name ||
@@ -39,17 +41,21 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     value: TodoContents[K],
   ) => setContents((prev) => ({ ...prev, [key]: value }));
 
-  const { deleteItem, updateItem, toggleItem, uploadImageItem, isUploading } =
-    useTodoDetailMutations({
-      todoId: todo.id,
-      imageUrl: contents.imageUrl,
-      updateCompleted: (isCompleted) => updateField('isCompleted', isCompleted),
-      updateImageUrl: (url) => updateField('imageUrl', url),
-    });
+  const {
+    deleteItem,
+    updateItem,
+    toggleItem,
+    uploadImageItem,
+    isUploading,
+    isSaving,
+  } = useTodoDetailMutations({
+    todoId: todo.id,
+    imageUrl: contents.imageUrl,
+    updateCompleted: (isCompleted) => updateField('isCompleted', isCompleted),
+    updateImageUrl: (url) => updateField('imageUrl', url),
+  });
 
   const handleDelete = () => {
-    if (isUploading) return;
-
     if (!confirm('정말 삭제하시겠어요?')) return;
 
     deleteItem(todo.id);
@@ -59,7 +65,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     if (isUploading) return;
 
     if (!hasChanges) {
-      router.push('/'); // 변경 없으면 저장 없이 목록으로 이동
+      startTransition(() => router.push('/')); // 변경 없으면 저장 없이 목록으로 이동
       return;
     }
 
@@ -113,7 +119,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           variant={hasChanges ? 'done_lime' : 'done_slate'}
           icon={<Image src="/icons/check.svg" alt="" width={16} height={16} />}
           onClick={handleUpdated}
-          disabled={isUploading}
+          disabled={isUploading || isSaving || isLeaving}
         >
           수정 완료
         </Button>
@@ -122,6 +128,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           variant="delete"
           icon={<Image src="/icons/x.svg" alt="" width={16} height={16} />}
           onClick={handleDelete}
+          disabled={isSaving || isLeaving}
         >
           삭제하기
         </Button>
