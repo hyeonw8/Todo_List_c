@@ -16,7 +16,7 @@ export const Button = ({
   disabled = false,
 }: ButtonProps) => {
   const baseStyle =
-    'relative h-13 rounded-3xl flex gap-x-1 justify-center items-center border-2 border-slate-900 font-bold text-16 cursor-pointer hover:brightness-90';
+    'relative h-13 rounded-3xl flex gap-x-1 justify-center items-center border-2 border-slate-900 font-bold text-16 cursor-pointer hover:brightness-90 disabled:cursor-not-allowed';
 
   const variantStyle = {
     add_slate: {
@@ -44,7 +44,7 @@ export const Button = ({
   const { button: buttonStyle, label: labelStyle } = variantStyle[variant];
 
   return (
-    <div className="relative inline-flex shrink-0">
+    <div className="relative inline-flex shrink-0 has-disabled:opacity-50">
       <div
         aria-hidden="true"
         className="absolute inset-0 translate-x-1 translate-y-1 rounded-3xl bg-slate-900"

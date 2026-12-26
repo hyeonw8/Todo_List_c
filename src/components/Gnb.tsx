@@ -1,11 +1,13 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { Container } from './Container';
 
 export const Gnb = () => {
   return (
     <header className="h-15 w-full border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-full max-w-312 items-center px-4 md:px-6 lg:px-4">
-        <Link href="/" aria-label="홈으로 이동">
+      <Container className="flex h-full items-center">
+        {/* 새로고침이 필요해서 Link 대신 a 사용 */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" aria-label="홈으로 이동">
           <Image
             src="/images/logo_small.svg"
             alt=""
@@ -23,8 +25,8 @@ export const Gnb = () => {
             className="hidden md:block"
             loading="eager"
           />
-        </Link>
-      </div>
+        </a>
+      </Container>
     </header>
   );
 };

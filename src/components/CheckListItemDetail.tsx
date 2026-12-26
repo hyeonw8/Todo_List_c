@@ -24,6 +24,7 @@ export const CheckListItemDetail = ({
         onClick={onToggle}
         className="shrink-0 cursor-pointer"
         role="checkbox"
+        aria-checked={checked}
         aria-label="완료 여부"
       >
         <Image

@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -12,6 +12,7 @@ import { TodoContents, TodoItem } from '@/types/todos';
 import { deleteTodo, editTodo, uploadImage } from '@/lib/api/api';
 import { validateImage } from './validateImage';
 import { TodoImageSection } from './TodoImageSection';
+import { TodoMemoSection } from './TodoMemoSection';
 
 type TodoDetailSectionProps = {
   todo: TodoItem;
@@ -28,6 +29,9 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   });
   const [isUploading, setIsUploading] = useState(false);
 
+  const isSubmitting = useRef(false); // 수정·삭제 중복 요청 방지
+  const isToggling = useRef(false); // 체크 연타 방지
+
   // 제목, 메모, 이미지 변경 여부 확인 (완료 상태는 즉시 저장하므로 제외)
   const hasChanges =
     contents.name !== todo.name ||
@@ -40,20 +44,28 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   ) => setContents((prev) => ({ ...prev, [key]: value }));
 
   const handleDelete = async (itemId: number) => {
+    if (isSubmitting.current) return;
+
     if (!confirm('정말 삭제하시겠어요?')) return;
+
+    isSubmitting.current = true;
 
     try {
       await deleteTodo(itemId);
 
-      alert('Todo가 삭제되었어요.');
+      alert('할 일이 삭제되었어요.');
       router.replace('/'); // 삭제된 상세 페이지로 다시 돌아가지 않도록 현재 경로 대체
     } catch (error) {
       console.error(error);
-      alert('Todo 삭제에 실패했어요.');
+      alert('할 일을 삭제하지 못했어요.');
+      isSubmitting.current = false; // 실패했을 때만 다시 허용
     }
   };
 
   const handleToggle = async () => {
+    if (isToggling.current) return;
+    isToggling.current = true;
+
     const next = !contents.isCompleted;
     updateField('isCompleted', next);
 
@@ -62,7 +74,10 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     } catch (error) {
       console.error(error);
 
+      alert('할 일 상태를 변경하지 못했어요.');
       updateField('isCompleted', !next);
+    } finally {
+      isToggling.current = false; // 페이지에 남으니 항상 풀기
     }
   };
 
@@ -89,7 +104,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
       console.error(error);
 
       updateField('imageUrl', previousUrl);
-      alert('이미지 업로드에 실패했어요.');
+      alert('이미지를 업로드하지 못했어요.');
     } finally {
       URL.revokeObjectURL(previewUrl);
       setIsUploading(false);
@@ -97,7 +112,7 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
   };
 
   const handleUpdated = async () => {
-    if (isUploading) return;
+    if (isUploading || isSubmitting.current) return;
 
     if (!hasChanges) {
       // 변경 없으면 저장 없이 목록으로 이동
@@ -106,18 +121,21 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
     }
 
     if (!contents.name.trim()) {
-      alert('할 일명은 필수입니다!');
+      alert('할 일을 입력해주세요.');
       return;
     }
 
-    try {
-      await editTodo(todo.id, contents);
+    isSubmitting.current = true;
 
-      alert('Todo가 수정되었어요.');
+    try {
+      await editTodo(todo.id, { ...contents, name: contents.name.trim() });
+
+      alert('할 일이 수정되었어요.');
       router.push('/');
     } catch (error) {
       console.error(error);
-      alert('Todo 수정에 실패했어요.');
+      alert('할 일을 수정하지 못했어요.');
+      isSubmitting.current = false;
     }
   };
 
@@ -135,21 +153,12 @@ export const TodoDetailSection = ({ todo }: TodoDetailSectionProps) => {
           onImageChange={handleAddImage}
           disabled={isUploading}
         />
-        <div className="relative h-77.75 overflow-hidden rounded-3xl">
-          <Image src="/images/memo.png" alt="" fill className="object-cover" />
-          <div className="relative flex h-full flex-col gap-y-4 py-4 pr-[10px] pl-4 text-16">
-            <h2 className="text-center font-extrabold text-amber-800">Memo</h2>
-            <textarea
-              name="memo"
-              value={contents.memo}
-              onChange={(e) => updateField('memo', e.target.value)}
-              aria-label="메모 내용"
-              className="w-full flex-1 resize-none scrollbar-thin scrollbar-thumb-amber-200 pr-1 text-center outline-none"
-            ></textarea>
-          </div>
-        </div>
+        <TodoMemoSection
+          memo={contents.memo}
+          onMemoChange={(memo) => updateField('memo', memo)}
+        />
       </div>
-      <div className="mb-[139px] flex justify-center gap-x-4 lg:justify-end">
+      <div className="mb-[139px] flex flex-wrap justify-center gap-x-[11px] gap-y-3 md:gap-x-5 lg:justify-end">
         <Button
           type="button"
           variant={hasChanges ? 'done_lime' : 'done_slate'}

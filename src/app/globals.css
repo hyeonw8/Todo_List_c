@@ -21,6 +21,8 @@
 }
 
 @theme inline {
+  --breakpoint-md: 46.5rem; /* 744px */
+
   /* color */
   --color-slate-900: var(--slate-900);
   --color-slate-800: var(--slate-800);

@@ -9,7 +9,7 @@ type CheckListProps = {
 };
 
 export const CheckListItem = ({
-  id,
+  id: itemId,
   checked,
   text,
   onToggle,
@@ -18,7 +18,7 @@ export const CheckListItem = ({
     <div
       className={`flex h-12.5 w-full items-center rounded-[27px] border-2 border-slate-900 text-16 ${checked ? 'bg-violet-100' : 'bg-white'}`}
     >
-      <div className="px-3 flex w-full min-w-0 items-center gap-x-4">
+      <div className="flex w-full min-w-0 items-center gap-x-4 px-3">
         <button
           type="button"
           onClick={onToggle}
@@ -38,7 +38,7 @@ export const CheckListItem = ({
           />
         </button>
         <Link
-          href={`/todos/${id}`}
+          href={`/items/${itemId}`}
           className="flex h-full min-w-0 flex-1 cursor-pointer"
         >
           <span

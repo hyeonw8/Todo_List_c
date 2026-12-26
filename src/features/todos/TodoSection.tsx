@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 
 import { TodoInput } from '@/components/TodoInput';
@@ -19,6 +19,9 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
   const [text, setText] = useState('');
   const [todos, setTodos] = useState(initialData);
 
+  const isSubmitting = useRef(false);
+  const pendingIds = useRef(new Set<number>());
+
   const todoItems = todos.filter((item) => !item.isCompleted);
   const doneItems = todos.filter((item) => item.isCompleted);
 
@@ -32,9 +35,13 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     const nextTodo = text.trim();
 
     if (!nextTodo) {
-      alert('할 일을 입력해주세요!');
+      alert('할 일을 입력해주세요.');
       return;
     }
+
+    if (isSubmitting.current) return;
+
+    isSubmitting.current = true;
 
     try {
       const newTodo = await addTodo(nextTodo);
@@ -43,14 +50,19 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
       setText('');
     } catch (error) {
       console.error(error);
-
-      alert('Todo를 추가하는데 실패했어요.');
+      alert('할 일을 추가하지 못했어요.');
+    } finally {
+      isSubmitting.current = false;
     }
   };
 
   const handleToggleTodo = async (id: number) => {
+    if (pendingIds.current.has(id)) return;
+
     const target = todos.find((todo) => todo.id === id);
     if (!target) return;
+
+    pendingIds.current.add(id);
 
     const next = !target.isCompleted;
 
@@ -67,9 +79,11 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
     } catch (error) {
       console.error(error);
 
-      alert('Todo의 상태를 변경하는데 실패했어요.');
+      alert('할 일 상태를 변경하지 못했어요.');
       // 서버 요청 실패 시 기존 상태로 복구
       updateCompleted(!next);
+    } finally {
+      pendingIds.current.delete(id);
     }
   };
 
@@ -84,10 +98,10 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
             <Image
               src={
                 todos.length > 0
-                  ? '/icons/plus-slate.svg'
+                  ? '/icons/plus-black.svg'
                   : '/icons/plus-white.svg'
               }
-              alt="추가 아이콘"
+              alt=""
               width={16}
               height={16}
             />
@@ -117,7 +131,7 @@ export const TodoSection = ({ initialData }: TodoSectionProps) => {
           className="flex w-full min-w-0 flex-col gap-y-4"
         >
           <h2 id="done-heading">
-            <Image src="/images/done.svg" alt="DONE" width={101} height={36} />
+            <Image src="/images/done.svg" alt="DONE" width={97} height={36} />
           </h2>
           <TodoList
             items={doneItems}

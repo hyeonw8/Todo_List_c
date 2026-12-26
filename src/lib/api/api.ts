@@ -4,10 +4,10 @@ import { TodoItem, Todos, UpdateTodoParams } from '@/types/todos';
 const ITEMS_URL = `${BASE_URL}/items`;
 
 export const getTodos = async (): Promise<Todos> => {
-  const response = await fetch(ITEMS_URL);
+  const response = await fetch(`${ITEMS_URL}?page=1&pageSize=100`);
 
   if (!response.ok) {
-    throw new Error('Todo를 불러오지 못했어요.');
+    throw new Error('할 일을 불러오지 못했어요.');
   }
   return response.json();
 };
@@ -22,17 +22,26 @@ export const addTodo = async (name: string) => {
   });
 
   if (!response.ok) {
-    throw new Error('Todo를 추가하지 못했어요.');
+    throw new Error('할 일을 추가하지 못했어요.');
   }
   return response.json();
 };
 
-export const getDetailTodo = async (itemId: number): Promise<TodoItem> => {
+export const getDetailTodo = async (
+  itemId: number,
+): Promise<TodoItem | null> => {
   const response = await fetch(`${ITEMS_URL}/${itemId}`);
 
-  if (!response.ok) {
-    throw new Error('해당 Todo의 데이터를 불러오지 못했어요.');
+  // 존재하지 않는 Todo
+  if (response.status === 404) {
+    return null;
   }
+
+  // 그 외 서버 오류
+  if (!response.ok) {
+    throw new Error('할 일을 불러오지 못했어요.');
+  }
+
   return response.json();
 };
 
@@ -42,7 +51,7 @@ export const deleteTodo = async (itemId: number) => {
   });
 
   if (!response.ok) {
-    throw new Error('Todo를 삭제하지 못했어요.');
+    throw new Error('할 일을 삭제하지 못했어요.');
   }
 };
 
@@ -59,7 +68,7 @@ export const editTodo = async (
   });
 
   if (!response.ok) {
-    throw new Error('Todo를 수정하지 못했어요.');
+    throw new Error('할 일을 수정하지 못했어요.');
   }
 
   return response.json();
@@ -74,7 +83,7 @@ export const uploadImage = async (file: File) => {
     body: formData,
   });
 
-  if (!response.ok) throw new Error('이미지 업로드에 실패했어요');
+  if (!response.ok) throw new Error('이미지를 업로드하지 못했어요.');
 
   return response.json();
 };
