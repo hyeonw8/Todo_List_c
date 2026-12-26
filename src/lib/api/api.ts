@@ -4,7 +4,9 @@ import { TodoItem, Todos, UpdateTodoParams } from '@/types/todos';
 const ITEMS_URL = `${BASE_URL}/items`;
 
 export const getTodos = async (): Promise<Todos> => {
-  const response = await fetch(`${ITEMS_URL}?page=1&pageSize=100`);
+  const response = await fetch(`${ITEMS_URL}?page=1&pageSize=100`, {
+    cache: 'no-store',
+  });
 
   if (!response.ok) {
     throw new Error('할 일을 불러오지 못했어요.');
@@ -30,7 +32,7 @@ export const addTodo = async (name: string) => {
 export const getDetailTodo = async (
   itemId: number,
 ): Promise<TodoItem | null> => {
-  const response = await fetch(`${ITEMS_URL}/${itemId}`);
+  const response = await fetch(`${ITEMS_URL}/${itemId}`, { cache: 'no-store' });
 
   // 존재하지 않는 Todo
   if (response.status === 404) {

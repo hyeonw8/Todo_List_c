@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Gnb } from '@/components/Gnb';
+import { QueryProvider } from '@/provider/QueryProvider';
 
 export const metadata: Metadata = {
   title: 'do it;',
@@ -14,8 +15,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <Gnb />
-        {children}
+        <QueryProvider>
+          <Gnb />
+          {children}
+        </QueryProvider>
       </body>
     </html>
   );
